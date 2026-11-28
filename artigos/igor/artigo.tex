@@ -1,0 +1,222 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+
+% Marca o que o Igor precisa escrever/confirmar com as próprias palavras.
+\newcommand{\igor}[1]{\textcolor{red}{\textbf{[IGOR: #1]}}}
+
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single,
+  columns=fullflexible, literate={á}{{\'a}}1 {é}{{\'e}}1 {ã}{{\~a}}1 {ç}{{\c{c}}}1 {õ}{{\~o}}1 {ó}{{\'o}}1 {í}{{\'i}}1 {ê}{{\^e}}1}
+
+\sloppy
+
+\title{Um mini-Astra em escala de aluno:\\ orquestrando agentes para provar
+  matemática em Lean e o que sobra para quem opera}
+
+\author{Igor Vinoski\inst{1}}
+
+\address{Instituto Federal Sul-rio-grandense (IFSul) -- Campus Passo Fundo\\
+  Programação Agêntica -- Prof. Élder F. F. Bernardi}
+
+\begin{document}
+
+\maketitle
+
+\begin{resumo}
+Em 2026, laboratórios passaram a usar agentes de IA para atacar problemas
+matemáticos em aberto, com provas verificadas pelo assistente de provas Lean. Este
+artigo relata, em primeira pessoa, a construção de um \emph{harness} pequeno que
+reproduz esse fluxo (literatura, propositor, crítico adversarial, formalizador em
+Lean, verificador determinístico e juiz de fidelidade) e sua aplicação ao problema
+de Erdős \#728. Mais do que o resultado matemático, observo o que aconteceu com
+quem opera esse fluxo sem ser matemático: o que delegar, o que precisou virar
+código e até onde ``compilou'' significa ``provado''.
+\end{resumo}
+
+\section{Curiosidade e hipótese}
+
+A pergunta e a hipótese abaixo foram escritas na proposta, commitada em
+15/11/2026 (commit \texttt{a9e694f}), antes de qualquer código.
+
+\textbf{Pergunta:} quando um agente me entrega uma ``prova'' de um problema em
+aberto, ou de difícil solução, e o Lean diz que compila, o que eu realmente consigo
+afirmar, e o que me falta para confiar nisso?
+
+\textbf{Hipótese:} espero que o agente produza argumentos em linguagem natural que
+me pareçam convincentes em quase todas as tentativas, mas que pouquíssimas, talvez
+nenhuma, virem Lean sem \texttt{sorry}. Espero também que o gargalo seja
+formalizar o enunciado com fidelidade, e não a prova em si. Por fim, espero que eu
+aceite como ``provado'' algo que compila e só depois descubra que o enunciado em
+Lean não era o problema original. O motivo é que não tenho base para ler o
+enunciado em Lean, então ``compilou'' vira um selo que substitui a minha leitura.
+
+\igor{1--2 frases: por que essa curiosidade, de onde você partiu (o que sabia de
+Lean e de matemática antes).}
+
+\section{Contexto: como a IA está sendo usada para provar matemática}
+
+Entre 2025 e 2026 o cenário mudou rapidamente. Em janeiro de 2026, o problema de
+Erdős \#728 foi o primeiro resolvido de forma ``largamente autônoma'': o GPT-5.2
+Pro gerou o argumento e o Aristotle (Harmonic) o formalizou em Lean
+\cite{decoder728}. Em maio, um modelo interno da OpenAI refutou a conjectura das
+distâncias unitárias de Erdős \cite{openaiunit}. Em setembro, a Anthropic divulgou
+uma formalização completa do Último Teorema de Fermat em Lean, escrita por agentes
+Claude em cerca de 11 dias \cite{anthropicflt}. Ao mesmo tempo, Tao estima que só
+1--2\% dos problemas de Erdős abertos estão ao alcance da IA atual com pouca ajuda
+humana, e muitos ``resultados novos'' eram, na verdade, busca na literatura
+\cite{taowiki}. A Declaração de Leiden pede que crédito e responsabilidade fiquem
+com humanos \cite{leiden}.
+
+Lendo como esses sistemas são construídos, identifiquei quatro padrões de
+orquestração que se repetem (Tabela~\ref{tab:padroes}). Eles guiaram o meu
+\emph{harness}.
+
+\begin{table}[ht]
+\centering
+\caption{Padrões de orquestração em sistemas de IA para matemática (2025--2026).}
+\label{tab:padroes}
+\footnotesize
+\begin{tabular}{p{4.2cm}p{8.3cm}}
+\toprule
+Padrão & Exemplos \\ \midrule
+Verificador determinístico como fonte da verdade & Kernel do Lean
+(Aristotle, FLT); avaliador numérico (AlphaEvolve \cite{alphaevolve}) \\
+Papéis separados com contrato & Propositor, crítico adversarial, formalizador,
+juiz de fidelidade (Theo, Stellar Colosseum, LeanMarathon \cite{leanmarathon}) \\
+Estado fora do modelo & DAG de lemas no FLT; arquivo Lean com \texttt{sorry}
+como memória compartilhada (LeanMarathon) \\
+Coordenação em código, não em \emph{prompt} & Máquina de estados determinística
+com seis subagentes \cite{icmlai4math} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cenário e como observei}
+
+\textbf{Pessoa e pedido:} uma pesquisadora de combinatória, cética e sem tempo:
+\emph{``não vou ler dez páginas de prova de chatbot: quero algo que me diga o que
+está realmente verificado e o que é só conversa''}.
+
+\textbf{Produto:} um orquestrador em Python (\texttt{produto/harness/}) em que
+cada papel é uma chamada \emph{headless} do Claude Code (\texttt{claude -p}) com
+\emph{prompt} e ferramentas próprios. A coordenação (laços, limites, quando parar)
+fica no código. O verificador (\texttt{verificar.py}) não usa LLM: compila o
+arquivo, conta \texttt{sorry} e lista os axiomas fora dos três padrões do Lean.
+O fluxo é: literatura $\rightarrow$ propositor $\leftrightarrow$ crítico
+$\rightarrow$ formalizador $\leftrightarrow$ verificador $\rightarrow$ juiz
+$\rightarrow$ relatório. No modo de calibração, a busca na web é bloqueada por
+\emph{flag} (\texttt{--disallowedTools}), para o agente não ler a solução
+publicada.
+
+\textbf{Observação:} diário no repositório (\texttt{registro/diario.md}), com
+commits datados; cada execução grava \emph{prompts}, respostas, turnos, tempo e
+custo em \texttt{registro/execucoes/}. Ambiente: Windows 11, Claude Code 2.1.270
+com Claude Opus 5.5, Lean 4.37.0-rc1 com mathlib, \texttt{lean-lsp-mcp}.
+
+\textbf{Problema:} Erdős \#728 (sobre quando $a!\,b! \mid n!\,(a+b-n)!$ com
+$a+b-n$ da ordem de $\log n$). O enunciado veio do repositório
+\texttt{formal-conjectures} da DeepMind \cite{formalconj}, porque o site
+\texttt{erdosproblems.com} bloqueou o acesso automático. Esse repositório avisa que
+o site exibe uma versão \emph{trivial} do problema, um detalhe que conversa
+diretamente com a minha hipótese sobre fidelidade do enunciado.
+
+\section{O que aconteceu}
+
+\subsection{Construir o \emph{harness}: os problemas não foram os que eu esperava}
+
+Antes de chegar à matemática, o \emph{harness} falhou três vezes num problema
+trivial de teste (soma dos ímpares igual a $n^2$):
+
+\begin{enumerate}
+\item Nenhum agente conseguia gravar arquivos. A causa: no Windows o
+\texttt{claude} é um \texttt{.cmd}, e o \emph{prompt} do papel, passado como
+argumento com quebras de linha, cortava a linha de comando, e as \emph{flags} de
+permissão seguintes se perdiam. Só achei reproduzindo a chamada isolada, \emph{flag}
+a \emph{flag}.
+\item O formalizador escreveu a prova correta em um minuto e travou vinte: o
+servidor do Lean via MCP levava mais de cinco minutos para carregar o mathlib e o
+agente, ``por conta própria'', disparou um \emph{build} com download de cache
+(+14 min) e editou um arquivo que não devia.
+\item A correção foi tirar a verificação do agente e colocá-la no código: o
+formalizador passou a chamar o verificador determinístico (cerca de 45~s), o
+\emph{build} foi proibido por \emph{flag}, e o MCP ficou só para busca de lemas.
+\end{enumerate}
+
+Na terceira tentativa o fluxo completo funcionou: quatro chamadas, cerca de
+US\$~0,65 equivalentes e 8 minutos. Também achei, nos arquivos de controle, um bug
+no verificador: o agente escreveu a contagem de \texttt{sorry} para o formato de
+mensagem de uma versão antiga do Lean, e ela dava zero.
+
+\subsection{Erdős \#728}
+
+\igor{PREENCHER com o relatório da execução em
+\texttt{registro/execucoes/*-728/relatorio.md}: o propositor alegou prova? o crítico
+aceitou em qual rodada? compilou? quantos \texttt{sorry}? axiomas? o que o juiz
+disse? tempo e custo.}
+
+\subsection{Comparando com o gabarito}
+
+\igor{Comparar o enunciado em Lean do harness com o do \texttt{formal-conjectures}
+(guardado fora do repositório durante a execução). O que você conseguiu julgar
+sozinho? O que precisou estudar? O juiz-LLM concordou com você?}
+
+\section{O que aprendi}
+
+\igor{Esta é a seção mais longa e precisa ser sua. Sugestões de eixos, a partir
+do registro:}
+
+\textbf{O que eu delegaria.} \igor{Ex.: o código do harness e do verificador foi
+quase todo escrito pelo agente; o que disso você entende e sabe explicar?}
+
+\textbf{O que não delegaria.} \igor{Ex.: julgar se o enunciado é fiel; decidir
+quando parar; o próprio desenho do que é ``verificado''.}
+
+\textbf{Coordenação em código.} Eu tinha lido que os sistemas sérios deixam a
+coordenação e a verificação em código. Aprendi isso pelo erro: o agente com acesso
+amplo ao Lean gastou 20 minutos num problema trivial; o mesmo agente, com uma única
+ferramenta determinística, resolveu em dois turnos. \igor{Concorda? O que isso diz
+sobre ``dar mais ferramentas ao agente''?}
+
+\textbf{Onde me perdi.} \igor{Ex.: pular as previsões; a infraestrutura no Windows
+consumiu mais tempo que a matemática.}
+
+\textbf{Sobre a hipótese.} \igor{Confirmou, mudou ou surpreendeu, item a item:
+(1) argumentos convincentes; (2) pouco Lean sem sorry; (3) gargalo no enunciado;
+(4) aceitar ``compilou'' como ``provado''.}
+
+\section{Limites e recado}
+
+\begin{itemize}
+\item \textbf{Previsões ausentes:} não registrei previsões antes das etapas de
+montagem e da execução do \#728; o diário registra isso como decisão minha. Logo,
+não posso afirmar o que ``eu esperava'' além da hipótese da proposta.
+\item \textbf{Contaminação:} o modelo usado tem conhecimento posterior a janeiro de
+2026 e pode ter visto a solução do \#728 no treino. Bloquear a web não impede
+isso; a calibração mede o \emph{harness}, não a capacidade de descoberta.
+\item \textbf{Uma execução, um problema:} nada aqui é estatística.
+\item \textbf{Fidelidade:} o juiz é um LLM; seu ``fiel'' não é prova.
+\end{itemize}
+
+\igor{Recado para quem fizer esse caminho no próximo semestre (2--3 frases).}
+
+\section{Grupo e uso de IA}
+
+\igor{O que foi feito em grupo e o que foi feito por você (se o grupo tiver
+outros integrantes).}
+
+\textbf{Uso de IA neste trabalho:} a pesquisa do estado da arte, o código do
+\emph{harness} (orquestrador, verificador, \emph{prompts} dos papéis), a
+instalação do ambiente e este rascunho de artigo foram produzidos com o Claude
+Code (Claude Opus 5.5), a partir do registro no repositório. \igor{Dizer o que você
+revisou, reescreveu e decidiu.}
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}
