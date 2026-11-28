@@ -1,6 +1,6 @@
 # Proposta — Trabalho final de Programação Agêntica
 
-**Grupo:** Igor Vinoski, _[integrante 2]_, _[integrante 3]_
+**Grupo:** Igor Vinoski (trabalho individual, combinado com o professor)
 **Data da proposta:** 2026-11-13 _(atualizar se o texto mudar antes do primeiro commit)_
 
 > ⚠️ RASCUNHO. A hipótese precisa ser **de vocês**. Leiam, reescrevam com as próprias palavras e só então façam o commit. O commit deve vir antes de qualquer código.
@@ -15,7 +15,7 @@ Em 2026, os laboratórios passaram a usar agentes para atacar problemas matemát
 
 **Hipótese:** espero que o agente produza argumentos em linguagem natural que me pareçam convincentes em quase todas as tentativas, mas que pouquíssimas, talvez nenhuma, virem Lean sem `sorry`. Espero também que o gargalo seja **formalizar o enunciado com fidelidade**, e não a prova em si. Por fim, espero que eu aceite como "provado" algo que compila e só depois descubra que o enunciado em Lean não era o problema original. O motivo é que não tenho base para ler o enunciado em Lean, então "compilou" vira um selo que substitui a minha leitura.
 
-_[Hipóteses dos outros integrantes, se forem diferentes]_
+
 
 ## Cenário
 
