@@ -1,0 +1,5 @@
+That's still accurate — the gap description is unaffected by the `C < C'` fix. The file compiles, the two supporting lemmas (`erdos_728_choose_iff` and `erdos_728_choose_dvd_of_coprime`) are fully proved with no `sorry`, and `erdos_728` itself keeps a `sorry` reflecting the genuine, documented gap in the informal argument (the CRT-based closing strategy provably fails at scale per Section 4 of `informal.md`, and no alternative mechanism was identified).
+
+Corrigi um bug lógico real: o enunciado anterior quantificava `C, C' > 0` de forma totalmente livre, o que torna a afirmação **falsa** (não apenas difícil), pois para `C ≥ C'` a janela `(C log n, C' log n)` é vazia para todo `n` (já que `Real.log n ≥ 0`). Adicionei a hipótese `C < C'`, necessária para a pergunta original fazer sentido, sem enfraquecer o conteúdo matemático pretendido. O gap real do problema (existência para todo `n` grande) permanece em aberto, como documentado no argumento informal, e por isso o `sorry` em `erdos_728` é legítimo, não um atalho.
+
+STATUS: com sorry em erdos_728

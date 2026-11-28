@@ -1,0 +1,176 @@
+{
+  "problema": "produto\\problemas\\728",
+  "calibracao": true,
+  "gasto_usd_equivalente": 6.9275,
+  "minutos": 66.0,
+  "chamadas": [
+    {
+      "n": 1,
+      "papel": "propositor",
+      "segundos": 753,
+      "turnos": 17,
+      "custo_usd": 1.4239,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "9f6b93fc-777f-4daa-ad82-175199ee55ac",
+      "permissoes_negadas": [
+        "Bash",
+        "PowerShell",
+        "PowerShell"
+      ]
+    },
+    {
+      "n": 2,
+      "papel": "critico",
+      "segundos": 67,
+      "turnos": 7,
+      "custo_usd": 0.2247,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "39977cad-874b-4edf-98a7-a20e3413001a",
+      "permissoes_negadas": [
+        "Bash",
+        "PowerShell",
+        "PowerShell"
+      ]
+    },
+    {
+      "n": 3,
+      "papel": "propositor",
+      "segundos": 1079,
+      "turnos": 36,
+      "custo_usd": 1.6761,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "37f2d014-a88c-4a4e-95cb-bffcc1b53cb1",
+      "permissoes_negadas": [
+        "Bash",
+        "Bash",
+        "PowerShell",
+        "PowerShell",
+        "PowerShell",
+        "Bash",
+        "Bash"
+      ]
+    },
+    {
+      "n": 4,
+      "papel": "critico",
+      "segundos": 394,
+      "turnos": 25,
+      "custo_usd": 0.8428,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "439ec321-7c3c-4b82-878b-74132e6b3f05",
+      "permissoes_negadas": [
+        "Bash",
+        "PowerShell",
+        "PowerShell",
+        "Bash"
+      ]
+    },
+    {
+      "n": 5,
+      "papel": "formalizador",
+      "segundos": 556,
+      "turnos": 43,
+      "custo_usd": 1.1042,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "8ce6d561-9095-40eb-b99a-9c92e0fc641e",
+      "permissoes_negadas": [
+        "mcp__lean-lsp__lean_run_code",
+        "mcp__lean-lsp__lean_run_code",
+        "mcp__lean-lsp__lean_run_code",
+        "PowerShell",
+        "PowerShell"
+      ]
+    },
+    {
+      "n": 6,
+      "papel": "formalizador",
+      "segundos": 254,
+      "turnos": 7,
+      "custo_usd": 0.731,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "2399937c-3cf8-4f73-9299-7df759474a54",
+      "permissoes_negadas": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "PowerShell",
+        "PowerShell",
+        "PowerShell",
+        "Bash"
+      ]
+    },
+    {
+      "n": 7,
+      "papel": "formalizador",
+      "segundos": 314,
+      "turnos": 4,
+      "custo_usd": 0.2879,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "0f46b532-7596-4583-847f-6b9107a8c402",
+      "permissoes_negadas": []
+    },
+    {
+      "n": 8,
+      "papel": "formalizador",
+      "segundos": 427,
+      "turnos": 5,
+      "custo_usd": 0.4909,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "44413063-4364-44c6-895d-1ba052141fd7",
+      "permissoes_negadas": []
+    },
+    {
+      "n": 9,
+      "papel": "juiz",
+      "segundos": 56,
+      "turnos": 2,
+      "custo_usd": 0.1459,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "f44a3d47-695b-4ca7-a48a-ffc7300a514e",
+      "permissoes_negadas": []
+    }
+  ],
+  "aceito_critico": true,
+  "verificacao": {
+    "arquivo": "C:\\dev\\programacao-agentica\\produto\\MiniAstra\\MiniAstra\\P728.lean",
+    "compilou": true,
+    "erros": [],
+    "sorry": 1,
+    "teoremas": {
+      "erdos_728": {
+        "encontrado": true,
+        "axiomas": [
+          "propext",
+          "sorryAx",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "extras": [
+          "sorryAx"
+        ]
+      }
+    },
+    "alertas": [],
+    "verificado_sem_ressalvas": false,
+    "segundos": 7.5,
+    "fidelidade_do_enunciado": "NÃO VERIFICADA (julgamento humano)"
+  },
+  "juiz": {
+    "fiel": false,
+    "diferencas": [
+      "Hipótese adicional C < C' foi inserida (enunciado original só diz C, C' > 0), restringindo o domínio de C, C' em relação ao texto-fonte, ainda que justificada no docstring como necessária para evitar falsidade trivial",
+      "Interpretação de 'ε suficientemente pequeno' como quantificação universal sobre todo ε < ε₀ (e não apenas existência de algum ε pequeno) — escolha razoável mas não explícita no texto original"
+    ],
+    "confianca": "alta"
+  }
+}

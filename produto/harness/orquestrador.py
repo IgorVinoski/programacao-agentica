@@ -171,13 +171,15 @@ def rodar(problema: Path, args: argparse.Namespace) -> None:
     # 2) propositor <-> crítico
     critica = ""
     aceito = False
+    alegacao = "(fase informal não rodou)"
     for rodada in range(1, args.rodadas_informais + 1):
         extra = f"\n\nA versão anterior foi REJEITADA pelo crítico:\n{critica}\nCorrija ou mude de abordagem." if critica else ""
         resp = ex.agente("propositor",
                          f"Problema:\n\n{enun}\n\nEscreva o argumento em `{rel(informal)}` (sobrescreva).{extra}",
                          ["Read", "Write", "Edit", *PYTHON], 40)
         alegacao = re.search(r"ALEGAÇÃO:\s*(.+)", resp)
-        ex.log(f"alegação do propositor: {alegacao.group(1).strip() if alegacao else '(não declarou)'}")
+        alegacao = alegacao.group(1).strip() if alegacao else "(não declarou)"
+        ex.log(f"alegação do propositor: {alegacao}")
         if not informal.exists():
             # fallback em código: a resposta vira o argumento (o agente às vezes não grava o arquivo)
             ex.log("propositor não gravou o arquivo; usando a resposta dele como argumento")
@@ -187,9 +189,15 @@ def rodar(problema: Path, args: argparse.Namespace) -> None:
                       ["Read", *PYTHON], 25)
         veredito = json_final(r)
         ex.log(f"crítico (rodada {rodada}): {json.dumps(veredito, ensure_ascii=False) or '(sem JSON)'}")
-        if veredito and not veredito.get("defeito_fatal", True):
+        # Bug achado no #728 (28/11): o crítico dizia "sem defeito fatal" para um argumento que
+        # admitia a própria lacuna, e isso contava como "aceito". Agora só aceita se o propositor
+        # também alegar prova completa.
+        sem_defeito = bool(veredito) and not veredito.get("defeito_fatal", True)
+        if sem_defeito and alegacao.lower().startswith("prova completa"):
             aceito = True
             break
+        if sem_defeito:
+            ex.log("crítico não achou defeito, mas o propositor não alega prova completa: NÃO aceito")
         critica = r[-3000:]
 
     # 3) formalizador <-> verificador (determinístico)
@@ -230,7 +238,8 @@ def rodar(problema: Path, args: argparse.Namespace) -> None:
         f"# Relatório: {problema.name}", "",
         f"- Modo: {'calibração (web bloqueada)' if args.calibracao else 'normal'}",
         f"- Literatura: {'pulada' if args.calibracao else 'ver literatura.md'}",
-        f"- Argumento informal aceito pelo crítico: {sim(aceito)}",
+        f"- Alegação final do propositor: {alegacao}",
+        f"- Argumento informal aceito (crítico sem defeito + prova completa): {sim(aceito)}",
     ]
     if resultado:
         t = resultado["teoremas"][args.teorema]

@@ -1,0 +1,13 @@
+Fiz uma verificação numérica extensiva do argumento (não apenas leitura):
+
+1. **Lema 1, 4, 5**: identidades combinatórias padrão, corretas e verificadas.
+2. **Tabela da Seção 4** (bits de $\binom{S}{d}$, do cofator de primos grandes, de $S$): reproduzi exatamente os números da tabela para $S\in\{100,1000,10000,100000\}$ — todos batem.
+3. **Busca exaustiva da Seção 5**: reproduzi a metodologia descrita e obtive sucesso em 100% dos $n$ testados em $[10,3000]$ (2990/2990), consistente com a alegação de 19990/19990 em $[10,19999]$.
+4. Tentei um contra-argumento ("a densidade de $a$ coprimos com os primos grandes de $\binom{S}{d}$ não é tão pequena quanto o módulo do TRC sugere, então a rota do Lema 5 não estaria de fato bloqueada") — mas ao testar corretamente contra o $\binom{S}{d}$ **completo** (incluindo primos pequenos $\le d$), encontrei **zero** valores de $a$ coprimos na janela para $S=10000,d=18$, confirmando exatamente a conclusão do documento de que essa rota específica falha nessa escala. Minha tentativa de achar um furo aqui falhou após verificação — o documento está certo nesse ponto.
+5. A afirmação assintótica ("módulo cresce como $S^{\Theta(\log S)}$") é uma estimativa padrão de teoria combinatória dos números (bound de Legendre/Kummer para fatores primos pequenos em $\binom{S}{d}$), não apenas extrapolação de 4 pontos — matematicamente sólida.
+
+O documento rotula corretamente seu próprio status como "prova com lacunas" (não prova completa), identifica com precisão onde está a lacuna (Seção 6), e todas as afirmações computacionais que testei independentemente se confirmaram. Não encontrei erro de cálculo, inversão de desigualdade, ou passo logicamente inválido que sobrevivesse a verificação — inclusive uma tentativa minha de refutação falhou ao ser corrigida.
+
+```json
+{"defeito_fatal": false, "onde": "Seção 4 / Seção 6 (obstrução quantificada e lacuna declarada)", "motivo": "Verifiquei independentemente a tabela numérica da Seção 4, a busca exaustiva da Seção 5 (100% em n de 10 a 3000, reproduzido), e os Lemas 1-5; todos corretos. Uma tentativa minha de mostrar que a rota do Lema 5 não estaria realmente bloqueada (via argumento de densidade) falhou ao testar corretamente contra o binômio completo: encontrei 0 valores válidos de a, confirmando a conclusão do documento. O argumento rotula-se honestamente como incompleto e a lacuna declarada (Seção 6) corresponde ao que de fato não foi provado; não há alegação de prova completa nem erro computacional/lógico sobrevivente."}
+```

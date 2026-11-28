@@ -1,0 +1,13 @@
+Problema:
+
+# Erdős #728
+
+Fonte do texto: docstring de `FormalConjectures/ErdosProblems/728.lean` (google-deepmind/formal-conjectures, Apache 2.0), só o enunciado, sem a parte que descreve a solução.
+
+Let $\varepsilon$ be sufficiently small and $C, C' > 0$. Are there integers $a, b, n$ such that
+$$a, b > \varepsilon n\quad a!\, b! \mid n!\, (a + b - n)!,$$
+and
+$$C \log n < a + b - n < C' \log n ?$$
+
+
+Escreva o argumento em `registro/execucoes/20261128-170513-728/informal.md` (sobrescreva).
