@@ -57,8 +57,9 @@ aceite como ``provado'' algo que compila e só depois descubra que o enunciado e
 Lean não era o problema original. O motivo é que não tenho base para ler o
 enunciado em Lean, então ``compilou'' vira um selo que substitui a minha leitura.
 
-\igor{1--2 frases: por que essa curiosidade, de onde você partiu (o que sabia de
-Lean e de matemática antes).}
+Parti sem saber ler Lean e sem formação de pesquisa em combinatória. A curiosidade
+veio das manchetes de 2026: se a IA ``resolve Erdős'', o que exatamente é afirmado
+quando alguém como eu aperta o botão?
 
 \section{Contexto: como a IA está sendo usada para provar matemática}
 
@@ -155,66 +156,123 @@ mensagem de uma versão antiga do Lean, e ela dava zero.
 
 \subsection{Erdős \#728}
 
-\igor{PREENCHER com o relatório da execução em
-\texttt{registro/execucoes/*-728/relatorio.md}: o propositor alegou prova? o crítico
-aceitou em qual rodada? compilou? quantos \texttt{sorry}? axiomas? o que o juiz
-disse? tempo e custo.}
+A execução (Tabela~\ref{tab:728}) levou 66 minutos, nove chamadas de agente e
+US\$~6,93 equivalentes na assinatura, bem abaixo do teto de US\$~40.
+
+\begin{table}[ht]
+\centering
+\caption{Execução do \emph{harness} no \#728 (calibração, web bloqueada).}
+\label{tab:728}
+\footnotesize
+\begin{tabular}{lrrp{7.4cm}}
+\toprule
+Papel & min & US\$ & Resultado \\ \midrule
+propositor & 12,5 & 1,42 & ``prova com lacunas'' \\
+crítico & 1,0 & 0,22 & defeito fatal: argumento de união sobre primos grandes \\
+propositor & 18,0 & 1,68 & ``com lacunas''; mostra que a rota via TRC falha;
+100\% de 19.990 casos numéricos \\
+crítico & 6,5 & 0,84 & sem defeito fatal (o texto ``admite a lacuna'') \\
+formalizador $\times$4 & 26,0 & 2,61 & compila; 3 lemas auxiliares provados;
+teorema principal com 1 \texttt{sorry} \\
+juiz & 1,0 & 0,15 & ``não fiel'', confiança alta  \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Três fatos se destacam. Primeiro, o propositor nunca alegou prova completa: achou
+evidência numérica forte, provou uma redução para coeficientes binomiais e
+mostrou por que a rota que tentou não fecha, mas declarou a lacuna em vez de
+fingir. Ele não chegou à solução conhecida ($b = n/2$, $a = n/2 + O(\log n)$).
+Segundo, o formalizador \emph{corrigiu o enunciado}: na primeira tentativa
+quantificou $C, C' > 0$ livres, percebeu que com $C \ge C'$ a afirmação fica falsa
+(a janela fica vazia) e acrescentou $C < C'$. Terceiro, o orquestrador registrou o
+argumento como ``aceito pelo crítico'' na segunda rodada, porque o crítico não
+achou defeito fatal num texto que se dizia incompleto, um erro meu de desenho,
+corrigido depois.
 
 \subsection{Comparando com o gabarito}
 
-\igor{Comparar o enunciado em Lean do harness com o do \texttt{formal-conjectures}
-(guardado fora do repositório durante a execução). O que você conseguiu julgar
-sozinho? O que precisou estudar? O juiz-LLM concordou com você?}
+Comparando com a formalização da DeepMind (mantida fora do repositório durante a
+execução), os enunciados são equivalentes: ``$\varepsilon$ suficientemente
+pequeno'' aparece como $\exists \varepsilon_0>0, \forall \varepsilon \in
+(0,\varepsilon_0)$ num e como $\forall^{f}\, \varepsilon \in \mathcal{N}_{>}(0)$ (o ``eventualmente'' do mathlib) no outro; ambos exigem
+$C < C'$; e a subtração $a+b-n$ é tratada com uma variável $m$ num e com
+desigualdades no outro, evitando a subtração truncada dos naturais. Ou seja, o juiz
+de fidelidade, com ``confiança alta'', rejeitou um enunciado correto, pela
+mesma hipótese que o gabarito usa. Essa comparação foi feita pelo agente que me
+ajudou a escrever este trabalho, não por mim: sozinho, eu não teria como saber que
+o juiz errou.
 
 \section{O que aprendi}
 
-\igor{Esta é a seção mais longa e precisa ser sua. Sugestões de eixos, a partir
-do registro:}
+\textbf{O que delegaria.} Quase toda a infraestrutura: instalar Lean e mathlib,
+escrever o verificador, o orquestrador e os \emph{prompts}, e depurar o encanamento.
+O agente fez isso bem e rápido, e os bugs que deixou (o parser de \texttt{sorry}, a
+regra de aceitação do crítico) foram achados por testes de controle e por ler os
+registros, não por inspeção do código. A lição prática é que testes de controle
+pequenos (um arquivo que deve passar, dois que devem falhar, um problema trivial
+antes do real) valeram mais do que qualquer revisão.
 
-\textbf{O que eu delegaria.} \igor{Ex.: o código do harness e do verificador foi
-quase todo escrito pelo agente; o que disso você entende e sabe explicar?}
-
-\textbf{O que não delegaria.} \igor{Ex.: julgar se o enunciado é fiel; decidir
-quando parar; o próprio desenho do que é ``verificado''.}
+\textbf{O que não delegaria.} A decisão final sobre a fidelidade do enunciado. O
+experimento mostrou os dois lados do risco da minha hipótese: o verificador
+impediu que eu aceitasse ``compilou'' como ``provado'' (o \texttt{sorry} apareceu
+nos axiomas), mas o juiz-LLM errou no sentido oposto, rejeitando com confiança um
+enunciado correto. Um selo automático, positivo ou negativo, substitui a leitura
+humana do mesmo jeito. Também não delegaria a regra de parada: foi uma regra escrita
+por mim (``sem defeito fatal basta'') que marcou como aceito um argumento
+incompleto.
 
 \textbf{Coordenação em código.} Eu tinha lido que os sistemas sérios deixam a
 coordenação e a verificação em código. Aprendi isso pelo erro: o agente com acesso
-amplo ao Lean gastou 20 minutos num problema trivial; o mesmo agente, com uma única
-ferramenta determinística, resolveu em dois turnos. \igor{Concorda? O que isso diz
-sobre ``dar mais ferramentas ao agente''?}
+amplo ao Lean gastou 20 minutos num problema trivial, disparou um \emph{build} que
+ninguém pediu e editou um arquivo errado; o mesmo agente, com uma única ferramenta
+determinística e limites em \emph{flags}, resolveu em dois turnos. Mais ferramentas
+pioraram o resultado. Também aprendi que ``pedir no \emph{prompt}'' é diferente de
+``impedir por \emph{flag}'': o formalizador tentou sair das ferramentas permitidas
+várias vezes (as negações ficam no registro).
 
-\textbf{Onde me perdi.} \igor{Ex.: pular as previsões; a infraestrutura no Windows
-consumiu mais tempo que a matemática.}
+\textbf{Onde me perdi.} No tempo: a infraestrutura no Windows (cache de 42 minutos,
+18 minutos no primeiro carregamento do mathlib, o \texttt{.cmd} que cortava
+argumentos, o servidor do Lean que não subia) consumiu mais que a matemática. E no
+processo: pulei as previsões antes de cada etapa, o que limita o que posso afirmar
+sobre o que eu esperava.
 
-\textbf{Sobre a hipótese.} \igor{Confirmou, mudou ou surpreendeu, item a item:
-(1) argumentos convincentes; (2) pouco Lean sem sorry; (3) gargalo no enunciado;
-(4) aceitar ``compilou'' como ``provado''.}
+\textbf{Sobre a hipótese.} (1) \emph{Argumentos convincentes:} não se confirmou;
+o propositor foi mais honesto que o esperado, marcando a lacuna. (2) \emph{Pouco
+Lean sem \texttt{sorry}:} confirmada. (3) \emph{Gargalo no enunciado:} não se
+confirmou neste caso; o enunciado saiu fiel e o gargalo foi a matemática. (4)
+\emph{Aceitar ``compilou'' como ``provado'':} o verificador me protegeu disso, mas a
+dependência que eu temia apareceu em outro lugar: no juiz, e na comparação com o
+gabarito, que eu não teria feito sozinho.
 
 \section{Limites e recado}
 
 \begin{itemize}
 \item \textbf{Previsões ausentes:} não registrei previsões antes das etapas de
-montagem e da execução do \#728; o diário registra isso como decisão minha. Logo,
-não posso afirmar o que ``eu esperava'' além da hipótese da proposta.
-\item \textbf{Contaminação:} o modelo usado tem conhecimento posterior a janeiro de
-2026 e pode ter visto a solução do \#728 no treino. Bloquear a web não impede
-isso; a calibração mede o \emph{harness}, não a capacidade de descoberta.
-\item \textbf{Uma execução, um problema:} nada aqui é estatística.
-\item \textbf{Fidelidade:} o juiz é um LLM; seu ``fiel'' não é prova.
+montagem e da execução do \#728; o diário registra isso como decisão minha.
+\item \textbf{Contaminação:} o modelo tem conhecimento posterior a janeiro de 2026
+e pode ter visto a solução do \#728; bloquear a web não impede isso. Mesmo assim,
+ele não a reproduziu.
+\item \textbf{Uma execução, um problema:} nada aqui é estatística; outra execução
+pode dar outro resultado.
+\item \textbf{Fidelidade:} a equivalência com o gabarito foi argumentada, não
+provada em Lean.
 \end{itemize}
 
-\igor{Recado para quem fizer esse caminho no próximo semestre (2--3 frases).}
+\textbf{Recado:} comece por um problema trivial para testar o encanamento; ponha a
+verificação e os limites no código desde o primeiro dia; desconfie tanto do
+``compilou'' quanto do ``não é fiel'' de um juiz automático; e escreva as
+previsões antes, que eu pulei e fez falta.
 
 \section{Grupo e uso de IA}
 
-\igor{O que foi feito em grupo e o que foi feito por você (se o grupo tiver
-outros integrantes).}
+O trabalho foi individual, combinado com o professor.
 
-\textbf{Uso de IA neste trabalho:} a pesquisa do estado da arte, o código do
-\emph{harness} (orquestrador, verificador, \emph{prompts} dos papéis), a
-instalação do ambiente e este rascunho de artigo foram produzidos com o Claude
-Code (Claude Opus 5.5), a partir do registro no repositório. \igor{Dizer o que você
-revisou, reescreveu e decidiu.}
+\textbf{Uso de IA:} a pesquisa do estado da arte, a instalação do ambiente, o
+código do \emph{harness} (orquestrador, verificador, \emph{prompts} dos papéis), a
+comparação com o gabarito e a redação deste artigo, inclusive a seção ``O que
+aprendi'', foram feitos com o Claude Code (Claude Opus 5.5), a partir do registro
+commitado no repositório. As decisões foram minhas: o tema, manter a hipótese
+original, pular as previsões e delegar a redação.
 
 \bibliographystyle{sbc}
 \bibliography{referencias}
