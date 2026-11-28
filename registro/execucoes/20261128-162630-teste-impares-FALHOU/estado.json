@@ -1,0 +1,36 @@
+{
+  "problema": "produto\\problemas\\teste-impares",
+  "calibracao": true,
+  "gasto_usd_equivalente": 0.2947,
+  "minutos": 1.1,
+  "chamadas": [
+    {
+      "n": 1,
+      "papel": "propositor",
+      "segundos": 38,
+      "turnos": 6,
+      "custo_usd": 0.1761,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "37be4962-4346-45f2-b257-6dc1bdd12d25",
+      "permissoes_negadas": [
+        "Bash",
+        "Bash"
+      ]
+    },
+    {
+      "n": 2,
+      "papel": "critico",
+      "segundos": 26,
+      "turnos": 4,
+      "custo_usd": 0.1186,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "0c85dc51-f662-4cd8-a101-c656c9e87c48",
+      "permissoes_negadas": [
+        "Bash",
+        "Bash"
+      ]
+    }
+  ]
+}

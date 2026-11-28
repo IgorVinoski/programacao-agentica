@@ -1,0 +1,81 @@
+{
+  "problema": "produto\\problemas\\teste-impares",
+  "calibracao": true,
+  "gasto_usd_equivalente": 0.6546,
+  "minutos": 7.8,
+  "chamadas": [
+    {
+      "n": 1,
+      "papel": "propositor",
+      "segundos": 34,
+      "turnos": 2,
+      "custo_usd": 0.0903,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "f3e1c321-462c-44d2-a4a1-69bcc47fe3dc",
+      "permissoes_negadas": []
+    },
+    {
+      "n": 2,
+      "papel": "critico",
+      "segundos": 60,
+      "turnos": 4,
+      "custo_usd": 0.1585,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "158e3d0b-c388-4535-b609-42bd92b031f7",
+      "permissoes_negadas": [
+        "PowerShell"
+      ]
+    },
+    {
+      "n": 3,
+      "papel": "formalizador",
+      "segundos": 347,
+      "turnos": 2,
+      "custo_usd": 0.3155,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "1fc2ca60-edbe-4e6a-a142-0a4d05cc4ddf",
+      "permissoes_negadas": []
+    },
+    {
+      "n": 4,
+      "papel": "juiz",
+      "segundos": 15,
+      "turnos": 2,
+      "custo_usd": 0.0904,
+      "erro": false,
+      "subtipo": "success",
+      "sessao": "203db6a4-fba9-4993-b9aa-3509ab857b4f",
+      "permissoes_negadas": []
+    }
+  ],
+  "aceito_critico": true,
+  "verificacao": {
+    "arquivo": "C:\\dev\\programacao-agentica\\produto\\MiniAstra\\MiniAstra\\PTesteImpares.lean",
+    "compilou": true,
+    "erros": [],
+    "sorry": 0,
+    "teoremas": {
+      "soma_impares": {
+        "encontrado": true,
+        "axiomas": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "extras": []
+      }
+    },
+    "alertas": [],
+    "verificado_sem_ressalvas": true,
+    "segundos": 10.6,
+    "fidelidade_do_enunciado": "NÃO VERIFICADA (julgamento humano)"
+  },
+  "juiz": {
+    "fiel": true,
+    "diferencas": [],
+    "confianca": "alta"
+  }
+}
