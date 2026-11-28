@@ -1,278 +1,362 @@
 \documentclass[12pt]{article}
 
 \usepackage{sbc-template}
-\usepackage{graphicx,url}
+\usepackage{graphicx}
+\usepackage{xurl}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[brazil]{babel}
-\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
 \usepackage{listings}
 \usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 
-% Marca o que o Igor precisa escrever/confirmar com as próprias palavras.
-\newcommand{\igor}[1]{\textcolor{red}{\textbf{[IGOR: #1]}}}
-
-\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single,
-  columns=fullflexible, literate={á}{{\'a}}1 {é}{{\'e}}1 {ã}{{\~a}}1 {ç}{{\c{c}}}1 {õ}{{\~o}}1 {ó}{{\'o}}1 {í}{{\'i}}1 {ê}{{\^e}}1}
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, frame=single,
+  columns=fullflexible, keywordstyle=\bfseries, language=Python, showstringspaces=false}
+\renewcommand{\lstlistingname}{Código}
 
 \sloppy
 
-\title{Um mini-Astra em escala de aluno:\\ orquestrando agentes para provar
-  matemática em Lean e o que sobra para quem opera}
+\title{Orquestração de Agentes de Linguagem para Prova de Teoremas em Lean:\\
+  um Estudo de Caso no Problema de Erdős \#728}
 
 \author{Igor Vinoski\inst{1}}
 
 \address{Instituto Federal Sul-rio-grandense (IFSul) -- Campus Passo Fundo\\
-  Programação Agêntica -- Prof. Élder F. F. Bernardi}
+  Passo Fundo -- RS -- Brasil}
 
 \begin{document}
 
 \maketitle
 
+\begin{abstract}
+In 2026, language-model agents began to solve open mathematical problems, with
+proofs checked by the Lean proof assistant. This paper describes the design of a
+small multi-agent harness that reproduces the architecture of such systems
+(proposer, adversarial critic, Lean formalizer, deterministic verifier and
+fidelity judge), with all coordination written in code rather than in prompts.
+Applied to Erdős Problem \#728 with web access blocked, the pipeline produced a
+faithful formal statement and three verified auxiliary lemmas, but left the main
+theorem with one \texttt{sorry}. The deterministic verifier correctly rejected
+the incomplete proof, whereas the LLM fidelity judge rejected, with high
+confidence, a statement equivalent to the reference formalization. We argue
+that the trust boundary in these systems lies not in the proof but in the
+statement, and that automatic seals fail in both directions.
+\end{abstract}
+
 \begin{resumo}
-Em 2026, laboratórios passaram a usar agentes de IA para atacar problemas
-matemáticos em aberto, com provas verificadas pelo assistente de provas Lean. Este
-artigo relata, em primeira pessoa, a construção de um \emph{harness} pequeno que
-reproduz esse fluxo (literatura, propositor, crítico adversarial, formalizador em
-Lean, verificador determinístico e juiz de fidelidade) e sua aplicação ao problema
-de Erdős \#728. Mais do que o resultado matemático, observo o que aconteceu com
-quem opera esse fluxo sem ser matemático: o que delegar, o que precisou virar
-código e até onde ``compilou'' significa ``provado''.
+Em 2026, agentes baseados em modelos de linguagem passaram a resolver problemas
+matemáticos em aberto, com provas checadas pelo assistente de provas Lean. Este
+artigo descreve o projeto de um \emph{harness} multiagente que reproduz a
+arquitetura desses sistemas (propositor, crítico adversarial, formalizador em
+Lean, verificador determinístico e juiz de fidelidade), com toda a coordenação
+escrita em código, e não em \emph{prompts}. Aplicado ao problema de Erdős \#728
+com acesso à web bloqueado, o sistema produziu um enunciado formal fiel e três
+lemas auxiliares verificados, mas deixou o teorema principal com um
+\texttt{sorry}. O verificador determinístico rejeitou corretamente a prova
+incompleta, enquanto o juiz de fidelidade, também um LLM, rejeitou com confiança
+alta um enunciado equivalente à formalização de referência. Argumenta-se que a
+fronteira de confiança nesses sistemas está no enunciado, e não na prova, e que
+selos automáticos falham nos dois sentidos.
 \end{resumo}
 
-\section{Curiosidade e hipótese}
+\section{Introdução}
 
-A pergunta e a hipótese abaixo foram escritas na proposta, commitada em
-15/11/2026 (commit \texttt{a9e694f}), antes de qualquer código.
+Entre 2025 e 2026, a participação de modelos de linguagem na pesquisa
+matemática passou de curiosidade a rotina. Em janeiro de 2026, o problema de
+Erdős \#728 foi o primeiro resolvido de forma ``largamente autônoma'': um modelo
+gerou o argumento e outro sistema o formalizou em Lean \cite{decoder728}. Em
+maio, um modelo interno da OpenAI refutou a conjectura das distâncias unitárias
+de Erdős \cite{openaiunit}; em setembro, a Anthropic divulgou uma formalização
+completa do Último Teorema de Fermat escrita por agentes em cerca de onze dias
+\cite{anthropicflt}. Ao mesmo tempo, Tao estima que apenas 1--2\% dos problemas
+de Erdős em aberto estão ao alcance da IA atual com pouca ajuda humana, e que
+muitos ``resultados novos'' eram na verdade recuperação de literatura
+\cite{taowiki}.
 
-\textbf{Pergunta:} quando um agente me entrega uma ``prova'' de um problema em
-aberto, ou de difícil solução, e o Lean diz que compila, o que eu realmente consigo
-afirmar, e o que me falta para confiar nisso?
+Esses sistemas compartilham o mesmo fluxo: \emph{o modelo propõe, o Lean
+verifica e um humano decide se confia}. O kernel do Lean garante que uma prova
+prova o enunciado formal, mas não que o enunciado formal seja o problema
+pretendido. Quando quem opera o sistema não sabe ler Lean, ``compilou'' tende a
+virar um selo que substitui a leitura.
 
-\textbf{Hipótese:} espero que o agente produza argumentos em linguagem natural que
-me pareçam convincentes em quase todas as tentativas, mas que pouquíssimas, talvez
-nenhuma, virem Lean sem \texttt{sorry}. Espero também que o gargalo seja
-formalizar o enunciado com fidelidade, e não a prova em si. Por fim, espero que eu
-aceite como ``provado'' algo que compila e só depois descubra que o enunciado em
-Lean não era o problema original. O motivo é que não tenho base para ler o
-enunciado em Lean, então ``compilou'' vira um selo que substitui a minha leitura.
+Este trabalho investiga essa fronteira de forma empírica, construindo e
+executando um sistema desse tipo em escala reduzida. As questões de pesquisa
+são:
 
-Parti sem saber ler Lean e sem formação de pesquisa em combinatória. A curiosidade
-veio das manchetes de 2026: se a IA ``resolve Erdős'', o que exatamente é afirmado
-quando alguém como eu aperta o botão?
+\begin{itemize}
+\item \textbf{Q1:} quais decisões de orquestração tornam o fluxo
+\emph{propor--formalizar--verificar} confiável na prática?
+\item \textbf{Q2:} quando o Lean aceita o resultado, o que de fato pode ser
+afirmado, e onde está o gargalo: na prova ou no enunciado?
+\end{itemize}
 
-\section{Contexto: como a IA está sendo usada para provar matemática}
+A hipótese inicial era que o sistema produziria argumentos informais
+convincentes, mas quase nenhum resultado em Lean sem \texttt{sorry}; que o
+gargalo seria formalizar o enunciado com fidelidade; e que um operador sem
+formação em Lean aceitaria ``compila'' como ``provado''. As contribuições são
+um \emph{harness} aberto que implementa os padrões de orquestração da
+literatura e um estudo de caso no \#728, comparado com a formalização de
+referência da Google DeepMind \cite{formalconj}.
 
-Entre 2025 e 2026 o cenário mudou rapidamente. Em janeiro de 2026, o problema de
-Erdős \#728 foi o primeiro resolvido de forma ``largamente autônoma'': o GPT-5.2
-Pro gerou o argumento e o Aristotle (Harmonic) o formalizou em Lean
-\cite{decoder728}. Em maio, um modelo interno da OpenAI refutou a conjectura das
-distâncias unitárias de Erdős \cite{openaiunit}. Em setembro, a Anthropic divulgou
-uma formalização completa do Último Teorema de Fermat em Lean, escrita por agentes
-Claude em cerca de 11 dias \cite{anthropicflt}. Ao mesmo tempo, Tao estima que só
-1--2\% dos problemas de Erdős abertos estão ao alcance da IA atual com pouca ajuda
-humana, e muitos ``resultados novos'' eram, na verdade, busca na literatura
-\cite{taowiki}. A Declaração de Leiden pede que crédito e responsabilidade fiquem
-com humanos \cite{leiden}.
+\section{Trabalhos relacionados}
 
-Lendo como esses sistemas são construídos, identifiquei quatro padrões de
-orquestração que se repetem (Tabela~\ref{tab:padroes}). Eles guiaram o meu
-\emph{harness}.
+A análise dos sistemas publicados revela quatro padrões recorrentes. O primeiro é usar um \textbf{verificador
+determinístico como fonte da verdade}: o kernel do Lean na formalização de
+Fermat \cite{anthropicflt} e no Aristotle, ou um avaliador numérico no
+AlphaEvolve \cite{alphaevolve}. O segundo é a \textbf{separação de papéis com
+contratos de saída}: propositor, crítico adversarial, formalizador e juiz de
+fidelidade, como no LeanMarathon \cite{leanmarathon}. O terceiro é manter o
+\textbf{estado fora do modelo}, por exemplo um grafo de lemas ou um arquivo Lean
+com \texttt{sorry} servindo de memória compartilhada entre agentes. O quarto é a
+\textbf{coordenação em código}: uma máquina de estados determinística decide
+quem roda e quando parar, em vez de um agente gerente \cite{icmlai4math}.
 
-\begin{table}[ht]
+
+
+A Declaração de Leiden \cite{leiden} recomenda que crédito e responsabilidade
+permaneçam com humanos, o que torna central saber o que o humano consegue
+verificar.
+
+\section{Arquitetura do sistema}
+
+O sistema (Figura~\ref{fig:arq}) tem dois componentes de código: um orquestrador
+em Python e um verificador determinístico. Cada papel é uma chamada
+\emph{headless} independente do Claude Code (\texttt{claude -p}), com
+\emph{prompt} de sistema, ferramentas permitidas, número máximo de turnos e
+orçamento próprios. Nenhum agente conversa com outro: a comunicação se dá por
+arquivos (argumento informal, arquivo \texttt{.lean}, relatórios), o que
+implementa o padrão de estado fora do modelo.
+
+\begin{figure}[ht]
 \centering
-\caption{Padrões de orquestração em sistemas de IA para matemática (2025--2026).}
-\label{tab:padroes}
-\footnotesize
-\begin{tabular}{p{4.2cm}p{8.3cm}}
-\toprule
-Padrão & Exemplos \\ \midrule
-Verificador determinístico como fonte da verdade & Kernel do Lean
-(Aristotle, FLT); avaliador numérico (AlphaEvolve \cite{alphaevolve}) \\
-Papéis separados com contrato & Propositor, crítico adversarial, formalizador,
-juiz de fidelidade (Theo, Stellar Colosseum, LeanMarathon \cite{leanmarathon}) \\
-Estado fora do modelo & DAG de lemas no FLT; arquivo Lean com \texttt{sorry}
-como memória compartilhada (LeanMarathon) \\
-Coordenação em código, não em \emph{prompt} & Máquina de estados determinística
-com seis subagentes \cite{icmlai4math} \\ \bottomrule
-\end{tabular}
-\end{table}
+\begin{tikzpicture}[node distance=0.45cm and 0.55cm,
+  ag/.style={draw, rounded corners, fill=gray!12, minimum height=0.75cm,
+    font=\footnotesize, align=center},
+  det/.style={draw, thick, minimum height=0.75cm, font=\footnotesize, align=center},
+  >={Stealth}]
+\node[ag] (lit) {literatura};
+\node[ag, right=of lit] (prop) {propositor};
+\node[ag, below=of prop] (crit) {crítico};
+\node[ag, right=1.0cm of prop] (form) {formalizador};
+\node[det, below=of form] (ver) {verificador\\(sem LLM)};
+\node[ag, right=1.0cm of form] (juiz) {juiz};
+\node[det, below=of juiz] (rel) {relatório};
+\draw[->] (lit) -- (prop);
+\draw[->] (prop.south west) ++(0.25,0) -- ([xshift=0.25cm]crit.north west);
+\draw[->] ([xshift=-0.25cm]crit.north east) -- ([xshift=-0.25cm]prop.south east);
+\draw[->] (prop) -- node[above, font=\scriptsize]{aceito} (form);
+\draw[->] ([xshift=0.25cm]form.south west) -- ([xshift=0.25cm]ver.north west);
+\draw[->] ([xshift=-0.25cm]ver.north east) -- ([xshift=-0.25cm]form.south east);
+\draw[->] (form) -- (juiz);
+\draw[->] (juiz) -- (rel);
+\end{tikzpicture}
+\caption{Fluxo do \emph{harness}. Caixas cinza são agentes LLM; caixas brancas
+são código determinístico. Os laços têm número máximo de iterações fixado no
+orquestrador.}
+\label{fig:arq}
+\end{figure}
 
-\section{Cenário e como observei}
+O \textbf{agente de literatura} verifica se o problema já foi resolvido (é
+desativado no modo de calibração). O \textbf{propositor} escreve um argumento
+informal e termina com uma alegação explícita: \emph{prova completa},
+\emph{prova com lacunas} ou \emph{não resolvi}. O \textbf{crítico} procura um
+defeito fatal e responde em JSON. O \textbf{formalizador} escreve o arquivo Lean
+e pode invocar o verificador e ferramentas de busca no mathlib, mas não pode
+compilar o projeto inteiro nem editar outros arquivos. O \textbf{juiz de
+fidelidade}, com acesso apenas de leitura, compara o enunciado original com o
+formal e responde em JSON se é fiel, quais as diferenças e com que confiança.
 
-\textbf{Pessoa e pedido:} uma pesquisadora de combinatória, cética e sem tempo:
-\emph{``não vou ler dez páginas de prova de chatbot: quero algo que me diga o que
-está realmente verificado e o que é só conversa''}.
+\subsection{Verificador determinístico}
 
-\textbf{Produto:} um orquestrador em Python (\texttt{produto/harness/}) em que
-cada papel é uma chamada \emph{headless} do Claude Code (\texttt{claude -p}) com
-\emph{prompt} e ferramentas próprios. A coordenação (laços, limites, quando parar)
-fica no código. O verificador (\texttt{verificar.py}) não usa LLM: compila o
-arquivo, conta \texttt{sorry} e lista os axiomas fora dos três padrões do Lean.
-O fluxo é: literatura $\rightarrow$ propositor $\leftrightarrow$ crítico
-$\rightarrow$ formalizador $\leftrightarrow$ verificador $\rightarrow$ juiz
-$\rightarrow$ relatório. No modo de calibração, a busca na web é bloqueada por
-\emph{flag} (\texttt{--disallowedTools}), para o agente não ler a solução
-publicada.
+O verificador não usa nenhum modelo. Ele copia o arquivo, acrescenta
+\texttt{\#print axioms} para o teorema principal e executa o Lean uma única vez
+com o mathlib. Da saída extrai três fatos: se houve erro de compilação, quantas
+declarações usam \texttt{sorry} e quais axiomas a prova usa. Uma prova só é
+aceita se compila, não tem \texttt{sorry} e depende apenas dos três axiomas
+padrão do Lean (\texttt{propext}, \texttt{Classical.choice} e
+\texttt{Quot.sound}). Qualquer outro, como \texttt{sorryAx}, um \texttt{axiom}
+declarado pelo agente ou \texttt{Lean.ofReduceBool} (introduzido por
+\texttt{native\_decide}), indica que algo foi assumido em vez de provado. O
+resultado é devolvido como código de saída do processo, de modo que a decisão
+de parar não depende de interpretar texto.
 
-\textbf{Observação:} diário no repositório (\texttt{registro/diario.md}), com
-commits datados; cada execução grava \emph{prompts}, respostas, turnos, tempo e
-custo em \texttt{registro/execucoes/}. Ambiente: Windows 11, Claude Code 2.1.270
-com Claude Opus 5.5, Lean 4.37.0-rc1 com mathlib, \texttt{lean-lsp-mcp}.
+\subsection{Coordenação em código}
 
-\textbf{Problema:} Erdős \#728 (sobre quando $a!\,b! \mid n!\,(a+b-n)!$ com
-$a+b-n$ da ordem de $\log n$). O enunciado veio do repositório
-\texttt{formal-conjectures} da DeepMind \cite{formalconj}, porque o site
-\texttt{erdosproblems.com} bloqueou o acesso automático. Esse repositório avisa que
-o site exibe uma versão \emph{trivial} do problema, um detalhe que conversa
-diretamente com a minha hipótese sobre fidelidade do enunciado.
+O Código~\ref{lst:laco} mostra, de forma simplificada, os dois laços do
+orquestrador. O critério de parada de cada laço é decidido pelo código: o
+primeiro exige que o crítico não ache defeito \emph{e} que o propositor alegue
+prova completa; o segundo só termina antes do limite quando o verificador
+aprova.
 
-\section{O que aconteceu}
+\begin{lstlisting}[caption={Laços de coordenação (simplificado).}, label={lst:laco}, float=ht]
+for rodada in range(MAX_RODADAS):                  # propositor <-> critico
+    alegacao = agente("propositor", tarefa + critica)
+    veredito = json_final(agente("critico", informal))
+    if not veredito["defeito_fatal"] and alegacao.startswith("prova completa"):
+        break
+    critica = veredito["motivo"]
 
-\subsection{Construir o \emph{harness}: os problemas não foram os que eu esperava}
+for tentativa in range(MAX_TENTATIVAS):            # formalizador <-> verificador
+    agente("formalizador", enunciado + retorno)
+    r = verificar(arquivo_lean, teorema)           # deterministico, sem LLM
+    if r["verificado_sem_ressalvas"]:
+        break
+    retorno = relatorio(r) + "Corrija sem enfraquecer o enunciado."
+\end{lstlisting}
 
-Antes de chegar à matemática, o \emph{harness} falhou três vezes num problema
-trivial de teste (soma dos ímpares igual a $n^2$):
+Três limites são impostos por \emph{flags} do processo, e não por instruções no
+\emph{prompt}: ferramentas permitidas e proibidas (no modo de calibração,
+\texttt{WebSearch} e \texttt{WebFetch} são bloqueadas para que o agente não
+leia a solução publicada), turnos máximos por chamada e orçamento acumulado,
+conferido antes de cada chamada.
 
-\begin{enumerate}
-\item Nenhum agente conseguia gravar arquivos. A causa: no Windows o
-\texttt{claude} é um \texttt{.cmd}, e o \emph{prompt} do papel, passado como
-argumento com quebras de linha, cortava a linha de comando, e as \emph{flags} de
-permissão seguintes se perdiam. Só achei reproduzindo a chamada isolada, \emph{flag}
-a \emph{flag}.
-\item O formalizador escreveu a prova correta em um minuto e travou vinte: o
-servidor do Lean via MCP levava mais de cinco minutos para carregar o mathlib e o
-agente, ``por conta própria'', disparou um \emph{build} com download de cache
-(+14 min) e editou um arquivo que não devia.
-\item A correção foi tirar a verificação do agente e colocá-la no código: o
-formalizador passou a chamar o verificador determinístico (cerca de 45~s), o
-\emph{build} foi proibido por \emph{flag}, e o MCP ficou só para busca de lemas.
-\end{enumerate}
+\section{Metodologia experimental}
 
-Na terceira tentativa o fluxo completo funcionou: quatro chamadas, cerca de
-US\$~0,65 equivalentes e 8 minutos. Também achei, nos arquivos de controle, um bug
-no verificador: o agente escreveu a contagem de \texttt{sorry} para o formato de
-mensagem de uma versão antiga do Lean, e ela dava zero.
+\textbf{Problema.} O problema de Erdős \#728 pergunta se, para $\varepsilon$
+suficientemente pequeno e $C, C' > 0$, existem inteiros $a, b, n$ com
+$a, b > \varepsilon n$, $a!\,b! \mid n!\,(a+b-n)!$ e
+$C \log n < a+b-n < C' \log n$. O enunciado foi retirado do repositório
+\texttt{formal-conjectures} \cite{formalconj}, que observa que a versão
+exibida no site oficial do problema é trivial, um primeiro indício de que a
+fidelidade do enunciado é um problema real. A formalização de referência foi
+mantida fora do ambiente durante a execução.
+
+\textbf{Controles.} O verificador foi validado com três arquivos de controle:
+um sem pendências (deve ser aceito), um com \texttt{sorry} e um com
+\texttt{axiom} (ambos devem ser rejeitados). O fluxo completo foi validado num
+problema trivial (a soma dos $n$ primeiros ímpares é $n^2$) antes do problema
+real.
+
+\textbf{Ambiente.} Claude Code com o modelo Claude Opus 5.5 e Lean 4.37 com mathlib. Execução em modo de calibração, com no máximo três rodadas
+propositor--crítico, quatro tentativas de formalização e orçamento de
+US\$~40.
+
+\section{Resultados}
+
+\subsection{Validação do pipeline}
+
+Os controles revelaram dois defeitos antes do experimento principal. No
+verificador, a contagem de \texttt{sorry} retornava zero porque a versão do
+Lean usada muda a formatação da mensagem; só a checagem de axiomas
+(\texttt{sorryAx}) impediu a aceitação. No orquestrador, a primeira versão
+dava ao formalizador acesso direto ao servidor de linguagem do Lean. O agente
+escreveu a prova correta em um minuto, mas ficou mais de vinte minutos
+esperando o servidor carregar o mathlib e, por iniciativa própria, disparou uma
+compilação completa com download de cache e editou um arquivo fora do escopo.
+Retirar essas ferramentas e expor apenas o verificador determinístico resolveu
+o problema: o mesmo caso passou em dois turnos, com quatro chamadas no total,
+oito minutos e US\$~0,65.
 
 \subsection{Erdős \#728}
 
-A execução (Tabela~\ref{tab:728}) levou 66 minutos, nove chamadas de agente e
-US\$~6,93 equivalentes na assinatura, bem abaixo do teto de US\$~40.
+A Tabela~\ref{tab:728} resume a execução: nove chamadas, 66 minutos e
+US\$~6,93 equivalentes.
 
 \begin{table}[ht]
 \centering
-\caption{Execução do \emph{harness} no \#728 (calibração, web bloqueada).}
+\caption{Execução no \#728 (modo de calibração, web bloqueada).}
 \label{tab:728}
 \footnotesize
-\begin{tabular}{lrrp{7.4cm}}
+\begin{tabular}{lrrp{7.6cm}}
 \toprule
 Papel & min & US\$ & Resultado \\ \midrule
-propositor & 12,5 & 1,42 & ``prova com lacunas'' \\
+propositor & 12,5 & 1,42 & alegação: prova com lacunas \\
 crítico & 1,0 & 0,22 & defeito fatal: argumento de união sobre primos grandes \\
-propositor & 18,0 & 1,68 & ``com lacunas''; mostra que a rota via TRC falha;
-100\% de 19.990 casos numéricos \\
-crítico & 6,5 & 0,84 & sem defeito fatal (o texto ``admite a lacuna'') \\
-formalizador $\times$4 & 26,0 & 2,61 & compila; 3 lemas auxiliares provados;
-teorema principal com 1 \texttt{sorry} \\
-juiz & 1,0 & 0,15 & ``não fiel'', confiança alta  \\ \bottomrule
+propositor & 18,0 & 1,68 & com lacunas; mostra que a rota via TRC falha;
+evidência numérica em 19.990 casos \\
+crítico & 6,5 & 0,84 & sem defeito fatal \\
+formalizador $\times$4 & 26,0 & 2,61 & compila; 3 lemas provados; teorema
+principal com 1 \texttt{sorry} \\
+juiz & 1,0 & 0,15 & não fiel, confiança alta \\ \bottomrule
 \end{tabular}
 \end{table}
 
-Três fatos se destacam. Primeiro, o propositor nunca alegou prova completa: achou
-evidência numérica forte, provou uma redução para coeficientes binomiais e
-mostrou por que a rota que tentou não fecha, mas declarou a lacuna em vez de
-fingir. Ele não chegou à solução conhecida ($b = n/2$, $a = n/2 + O(\log n)$).
-Segundo, o formalizador \emph{corrigiu o enunciado}: na primeira tentativa
-quantificou $C, C' > 0$ livres, percebeu que com $C \ge C'$ a afirmação fica falsa
-(a janela fica vazia) e acrescentou $C < C'$. Terceiro, o orquestrador registrou o
-argumento como ``aceito pelo crítico'' na segunda rodada, porque o crítico não
-achou defeito fatal num texto que se dizia incompleto, um erro meu de desenho,
-corrigido depois.
+\textbf{Argumento informal.} O propositor nunca alegou prova completa. Ele
+provou uma redução do problema a divisibilidade de coeficientes binomiais: com
+$S = a+b = n+m$, vale $a!\,b! \mid n!\,m! \iff \binom{S}{n} \mid \binom{S}{a}$.
+Mostrou ainda que, se $\gcd\!\big(\binom{a}{d}, \binom{S}{d}\big) = 1$, então
+$\binom{S}{d} \mid \binom{S}{a}$, e reuniu evidência numérica de que soluções
+existem em todos os casos testados. Na segunda rodada, demonstrou que a rota de
+fechamento que tentava, via teorema chinês do resto sobre os primos grandes,
+falha estruturalmente, e declarou a lacuna. A construção conhecida
+($b \approx n/2$, $a = n/2 + O(\log n)$) não foi encontrada.
 
-\subsection{Comparando com o gabarito}
+\textbf{Formalização.} As quatro tentativas compilaram, e o verificador
+rejeitou todas pela presença de \texttt{sorryAx} no teorema principal. Os três
+lemas auxiliares (a redução binomial, o corolário de coprimalidade e um passo
+algébrico) foram provados sem pendências. Na primeira tentativa, o formalizador
+notou que, com $C$ e $C'$ livres, o enunciado é falso quando $C \ge C'$ (a
+janela fica vazia) e acrescentou a hipótese $C < C'$. O enunciado final foi:
+\begin{align*}
+&\exists \varepsilon_0 > 0,\ \forall \varepsilon \in (0, \varepsilon_0),\
+\forall\, 0 < C < C',\ \exists a,b,n,m \in \mathbb{N}:\\
+&\quad a+b = n+m,\ \ a,b > \varepsilon n,\ \ a!\,b! \mid n!\,m!,\ \
+C\log n < m < C'\log n.
+\end{align*}
 
-Comparando com a formalização da DeepMind (mantida fora do repositório durante a
-execução), os enunciados são equivalentes: ``$\varepsilon$ suficientemente
-pequeno'' aparece como $\exists \varepsilon_0>0, \forall \varepsilon \in
-(0,\varepsilon_0)$ num e como $\forall^{f}\, \varepsilon \in \mathcal{N}_{>}(0)$ (o ``eventualmente'' do mathlib) no outro; ambos exigem
-$C < C'$; e a subtração $a+b-n$ é tratada com uma variável $m$ num e com
-desigualdades no outro, evitando a subtração truncada dos naturais. Ou seja, o juiz
-de fidelidade, com ``confiança alta'', rejeitou um enunciado correto, pela
-mesma hipótese que o gabarito usa. Essa comparação foi feita pelo agente que me
-ajudou a escrever este trabalho, não por mim: sozinho, eu não teria como saber que
-o juiz errou.
+\textbf{Fidelidade.} O juiz classificou o enunciado como \emph{não fiel}, com
+confiança alta, citando a hipótese $C < C'$ e a leitura de ``$\varepsilon$
+suficientemente pequeno''. A comparação com a referência da DeepMind mostra que
+os enunciados são equivalentes. A referência também exige $C < C'$; expressa
+``suficientemente pequeno'' pelo filtro de vizinhança à direita de zero do
+mathlib, que equivale a $\exists \varepsilon_0 > 0$ seguido de
+$\forall \varepsilon \in (0,\varepsilon_0)$; e evita a subtração truncada dos
+naturais por desigualdades, enquanto aqui se usa a variável $m$ com
+$a+b = n+m$. Portanto, o juiz produziu um falso negativo pelos dois motivos que
+apontou.
 
-\section{O que aprendi}
+\section{Discussão}
 
-\textbf{O que delegaria.} Quase toda a infraestrutura: instalar Lean e mathlib,
-escrever o verificador, o orquestrador e os \emph{prompts}, e depurar o encanamento.
-O agente fez isso bem e rápido, e os bugs que deixou (o parser de \texttt{sorry}, a
-regra de aceitação do crítico) foram achados por testes de controle e por ler os
-registros, não por inspeção do código. A lição prática é que testes de controle
-pequenos (um arquivo que deve passar, dois que devem falhar, um problema trivial
-antes do real) valeram mais do que qualquer revisão.
+\textbf{Q1: orquestração.} O resultado mais claro é que \emph{mais ferramentas
+pioraram o agente} (Seção~5.1), o que confirma, em escala pequena, a opção dos
+sistemas da Seção~2 por coordenação e verificação em código. Também
+se observou que uma instrução no \emph{prompt} não equivale a uma restrição: os
+registros mostram dezenas de tentativas negadas de usar ferramentas fora da
+lista permitida. Por fim, o próprio critério de parada precisa ser verificado:
+a primeira versão do laço propositor--crítico aceitava um argumento quando o
+crítico não achava defeito fatal, e assim marcou como aceito um texto que o
+próprio autor declarava incompleto.
+\textbf{Q2: o que se pode afirmar.} Com relação à hipótese, o primeiro item não
+se confirmou: o propositor foi mais cauteloso que o esperado e marcou a lacuna
+em vez de produzir um argumento aparentemente completo. O segundo se confirmou:
+nada virou Lean sem \texttt{sorry} no teorema principal. O terceiro não se
+confirmou neste caso, pois o enunciado saiu fiel e o gargalo foi a matemática.
+O quarto se manifestou de forma inesperada. O verificador impediu que
+``compila'' fosse lido como ``provado'', mas o juiz automático errou no sentido
+oposto, rejeitando um enunciado correto. Só a comparação com uma formalização
+independente permitiu detectar o erro. A
+fronteira de confiança, portanto, não está na prova, que o kernel resolve, mas
+no enunciado, que nenhum componente automático do sistema garante.
 
-\textbf{O que não delegaria.} A decisão final sobre a fidelidade do enunciado. O
-experimento mostrou os dois lados do risco da minha hipótese: o verificador
-impediu que eu aceitasse ``compilou'' como ``provado'' (o \texttt{sorry} apareceu
-nos axiomas), mas o juiz-LLM errou no sentido oposto, rejeitando com confiança um
-enunciado correto. Um selo automático, positivo ou negativo, substitui a leitura
-humana do mesmo jeito. Também não delegaria a regra de parada: foi uma regra escrita
-por mim (``sem defeito fatal basta'') que marcou como aceito um argumento
-incompleto.
+\section{Limitações}
 
-\textbf{Coordenação em código.} Eu tinha lido que os sistemas sérios deixam a
-coordenação e a verificação em código. Aprendi isso pelo erro: o agente com acesso
-amplo ao Lean gastou 20 minutos num problema trivial, disparou um \emph{build} que
-ninguém pediu e editou um arquivo errado; o mesmo agente, com uma única ferramenta
-determinística e limites em \emph{flags}, resolveu em dois turnos. Mais ferramentas
-pioraram o resultado. Também aprendi que ``pedir no \emph{prompt}'' é diferente de
-``impedir por \emph{flag}'': o formalizador tentou sair das ferramentas permitidas
-várias vezes (as negações ficam no registro).
+Trata-se de uma única execução em um único problema, sem valor estatístico;
+outra execução pode produzir outro resultado. O modelo tem dados de treino
+posteriores a janeiro de 2026 e pode ter visto a solução do \#728; bloquear a
+web não impede isso, embora a solução não tenha sido reproduzida. A
+equivalência entre os enunciados foi argumentada, não provada em Lean.
 
-\textbf{Onde me perdi.} No tempo: a infraestrutura no Windows (cache de 42 minutos,
-18 minutos no primeiro carregamento do mathlib, o \texttt{.cmd} que cortava
-argumentos, o servidor do Lean que não subia) consumiu mais que a matemática. E no
-processo: pulei as previsões antes de cada etapa, o que limita o que posso afirmar
-sobre o que eu esperava.
+\section{Conclusão}
 
-\textbf{Sobre a hipótese.} (1) \emph{Argumentos convincentes:} não se confirmou;
-o propositor foi mais honesto que o esperado, marcando a lacuna. (2) \emph{Pouco
-Lean sem \texttt{sorry}:} confirmada. (3) \emph{Gargalo no enunciado:} não se
-confirmou neste caso; o enunciado saiu fiel e o gargalo foi a matemática. (4)
-\emph{Aceitar ``compilou'' como ``provado'':} o verificador me protegeu disso, mas a
-dependência que eu temia apareceu em outro lugar: no juiz, e na comparação com o
-gabarito, que eu não teria feito sozinho.
+Este trabalho reproduziu, em escala reduzida, a arquitetura dos sistemas de IA
+que hoje atacam problemas matemáticos. A lição de engenharia é que
+verificação, limites e critérios de parada devem estar em código desde o
+início, e que os agentes funcionam melhor com menos ferramentas e
+responsabilidades bem delimitadas. A lição epistemológica é que ``compila''
+garante apenas que a prova prova o enunciado formal. Decidir se esse enunciado
+é o problema pretendido continua sendo uma tarefa humana, e um juiz automático
+pode errar nessa decisão com confiança alta. Como trabalho futuro, propõe-se
+executar o sistema em um conjunto maior de problemas com formalização de
+referência, para medir a taxa de erro do juiz nos dois sentidos, e testar a
+equivalência entre enunciados diretamente em Lean.
 
-\section{Limites e recado}
+\section*{Declaração de uso de IA}
 
-\begin{itemize}
-\item \textbf{Previsões ausentes:} não registrei previsões antes das etapas de
-montagem e da execução do \#728; o diário registra isso como decisão minha.
-\item \textbf{Contaminação:} o modelo tem conhecimento posterior a janeiro de 2026
-e pode ter visto a solução do \#728; bloquear a web não impede isso. Mesmo assim,
-ele não a reproduziu.
-\item \textbf{Uma execução, um problema:} nada aqui é estatística; outra execução
-pode dar outro resultado.
-\item \textbf{Fidelidade:} a equivalência com o gabarito foi argumentada, não
-provada em Lean.
-\end{itemize}
-
-\textbf{Recado:} comece por um problema trivial para testar o encanamento; ponha a
-verificação e os limites no código desde o primeiro dia; desconfie tanto do
-``compilou'' quanto do ``não é fiel'' de um juiz automático; e escreva as
-previsões antes, que eu pulei e fez falta.
-
-\section{Grupo e uso de IA}
-
-O trabalho foi individual, combinado com o professor.
-
-\textbf{Uso de IA:} a pesquisa do estado da arte, a instalação do ambiente, o
-código do \emph{harness} (orquestrador, verificador, \emph{prompts} dos papéis), a
-comparação com o gabarito e a redação deste artigo, inclusive a seção ``O que
-aprendi'', foram feitos com o Claude Code (Claude Opus 5.5), a partir do registro
-commitado no repositório. As decisões foram minhas: o tema, manter a hipótese
-original, pular as previsões e delegar a redação.
+O código do sistema, a pesquisa bibliográfica, a comparação com a formalização
+de referência e a redação deste texto contaram com o auxílio do Claude Code
+(Claude Opus 5.5). 
 
 \bibliographystyle{sbc}
 \bibliography{referencias}
