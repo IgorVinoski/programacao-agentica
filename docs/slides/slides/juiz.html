@@ -1,0 +1,17 @@
+<section id="juiz">
+<img class="bg" src="/_blob/fcfa8577ab695f14ba84f2a3f2672be6" alt="">
+<h2 class="ttl">O juiz automático errou</h2>
+<p class="sub" style="top:186px">comparando com o gabarito da DeepMind</p>
+<div class="f" style="--i:1; position:absolute; left:92px; top:290px; width:1600px; height:80px; display:flex">
+<p style="width:400px; background:var(--lime); color:#FFFFFF; font-size:32px; font-weight:700; text-align:center; line-height:80px">Ponto</p>
+<p style="width:600px; background:var(--mid); color:#FFFFFF; font-size:32px; font-weight:700; text-align:center; line-height:80px">Meu agente</p>
+<p style="width:600px; background:var(--teal); color:#FFFFFF; font-size:32px; font-weight:700; text-align:center; line-height:80px">DeepMind</p>
+</div>
+<div class="f" style="--i:2; position:absolute; left:92px; top:370px; width:1600px; height:86px; display:flex; background:#FFFFFF"><p style="width:400px; font-size:32px; text-align:center; line-height:86px; font-weight:700">ε pequeno</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">∃ ε₀, ∀ ε &lt; ε₀</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">ε → 0⁺ (eventualmente)</p></div>
+<div class="f" style="--i:3; position:absolute; left:92px; top:456px; width:1600px; height:86px; display:flex; background:#F2F2F2"><p style="width:400px; font-size:32px; text-align:center; line-height:86px; font-weight:700">C e C′</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">C &lt; C′</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">C &lt; C′</p></div>
+<div class="f" style="--i:4; position:absolute; left:92px; top:542px; width:1600px; height:86px; display:flex; background:#FFFFFF"><p style="width:400px; font-size:32px; text-align:center; line-height:86px; font-weight:700">a + b − n</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">nova variável m</p><p style="width:600px; font-size:32px; text-align:center; line-height:86px">desigualdades</p></div>
+<p class="a" style="--i:5; position:absolute; left:92px; top:690px; width:1600px; font-size:44px; font-weight:800; color:var(--ink)">Juiz-LLM: “não fiel”, com confiança alta</p>
+<p class="a" style="--i:6; position:absolute; left:92px; top:760px; width:1600px; font-size:36px; line-height:1.35; color:#C0261E; font-weight:700">Estava errado: os dois enunciados são equivalentes.</p>
+<p class="a" style="--i:7; position:absolute; left:92px; top:860px; width:1500px; font-size:32px; line-height:1.35; color:var(--muted)">O verificador evitou o falso “sim”. O juiz criou um falso “não”.</p>
+<aside>Este é o achado principal. O enunciado do agente é equivalente ao da DeepMind: as diferenças são só de forma. Mesmo assim o juiz de fidelidade, outro LLM, disse não fiel com confiança alta, justamente por causa do C menor que C', que o gabarito também usa. Sem um gabarito independente eu não saberia que ele errou.</aside>
+</section>

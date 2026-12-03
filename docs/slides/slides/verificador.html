@@ -1,0 +1,9 @@
+<section id="verificador">
+<img class="bg" src="/_blob/7cd43ae79e5a18d49258ec0b4b0adeea" alt="">
+<h2 class="ttl">O verificador faz 3 perguntas</h2>
+<div class="a" style="--i:1; position:absolute; left:808px; top:390px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Compilou?</p></div>
+<div class="a" style="--i:2; position:absolute; left:808px; top:500px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Zero <span class="mono">sorry</span>?</p></div>
+<div class="a" style="--i:3; position:absolute; left:808px; top:610px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Só os 3 axiomas padrão?</p></div>
+<p class="a" style="--i:4; position:absolute; left:808px; top:750px; width:880px; font-size:32px; line-height:1.4; color:#FFFFFF">Sem IA: roda o Lean e lê a saída. Três “sim” = aprovado.</p>
+<aside>O verificador é um script Python sem modelo nenhum. Acrescenta print axioms numa cópia do arquivo, roda o Lean uma vez, cerca de 45 segundos, e lê a saída. sorry e axiom deixam o arquivo compilar sem provar nada, e os axiomas denunciam isso. Testei com três arquivos de controle: um limpo, um com sorry, um com axiom.</aside>
+</section>
