@@ -1,9 +1,27 @@
 <section id="verificador">
 <img class="bg" src="/_blob/7cd43ae79e5a18d49258ec0b4b0adeea" alt="">
-<h2 class="ttl">O verificador faz 3 perguntas</h2>
-<div class="a" style="--i:1; position:absolute; left:808px; top:390px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Compilou?</p></div>
-<div class="a" style="--i:2; position:absolute; left:808px; top:500px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Zero <span class="mono">sorry</span>?</p></div>
-<div class="a" style="--i:3; position:absolute; left:808px; top:610px; width:880px; display:flex; align-items:center; gap:24px"><x-icon name="CheckCircle" style="width:56px; height:56px; color:#FFFFFF"></x-icon><p style="font-size:52px; font-weight:800; color:#FFFFFF">Só os 3 axiomas padrão?</p></div>
-<p class="a" style="--i:4; position:absolute; left:808px; top:750px; width:880px; font-size:32px; line-height:1.4; color:#FFFFFF">Sem IA: roda o Lean e lê a saída. Três “sim” = aprovado.</p>
-<aside>O verificador é um script Python sem modelo nenhum. Acrescenta print axioms numa cópia do arquivo, roda o Lean uma vez, cerca de 45 segundos, e lê a saída. sorry e axiom deixam o arquivo compilar sem provar nada, e os axiomas denunciam isso. Testei com três arquivos de controle: um limpo, um com sorry, um com axiom.</aside>
+<h2 class="ttl">O verificador: um corretor sem IA</h2>
+<p class="sub" style="top:186px">como corrigir uma prova escolar, em 3 perguntas</p>
+<div class="a" style="--i:1; position:absolute; left:760px; top:350px; width:960px; display:flex; flex-direction:column; gap:6px">
+<p style="font-size:48px; font-weight:800; color:#FFFFFF">1. Está sem erros?</p>
+<p style="font-size:28px; line-height:1.3; color:#FFFFFF">o Lean leu tudo e aceitou (“compilou”)</p>
+</div>
+<div class="a" style="--i:2; position:absolute; left:760px; top:510px; width:960px; display:flex; flex-direction:column; gap:6px">
+<p style="font-size:48px; font-weight:800; color:#FFFFFF">2. Nada em branco?</p>
+<p style="font-size:28px; line-height:1.3; color:#FFFFFF">no Lean, “deixei em branco” se escreve <span class="mono">sorry</span></p>
+</div>
+<div class="a" style="--i:3; position:absolute; left:760px; top:670px; width:960px; display:flex; flex-direction:column; gap:6px">
+<p style="font-size:48px; font-weight:800; color:#FFFFFF">3. Nenhuma “cola”?</p>
+<p style="font-size:28px; line-height:1.3; color:#FFFFFF">nada de “aceite isto como verdade” (um axioma extra)</p>
+</div>
+<p class="a" style="--i:4; position:absolute; left:760px; top:850px; width:960px; font-size:32px; font-weight:800; color:#FFFFFF">Três “sim”: aprovado.</p>
+<aside>Pensem numa prova de escola sendo corrigida. O verificador é o corretor, e ele não usa IA: é um programa simples que roda o Lean.
+
+Pergunta 1: a prova está sem erros? O Lean lê o arquivo do começo ao fim. Se tudo encaixa, dizemos que compilou.
+
+Pergunta 2: tem alguma questão em branco? No Lean, existe uma palavra para deixar um pedaço sem fazer: sorry, que quer dizer "pulei esta parte". O arquivo compila mesmo assim, então só compilar não basta. Zero sorry quer dizer nada em branco.
+
+Pergunta 3: teve cola? Um axioma é uma frase que o Lean aceita sem prova. O Lean já vem com três básicos, que todo mundo usa. Se o agente escrever um axioma novo, ele está dizendo "aceite isto como verdade", ou seja, assumiu o que devia provar.
+
+Só passa se as três respostas forem sim. Testei com três arquivos: um certo, um com sorry e um com axioma inventado. Os dois últimos foram reprovados.</aside>
 </section>

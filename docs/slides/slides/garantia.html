@@ -1,10 +1,26 @@
 <section id="garantia">
-<img class="bg" src="/_blob/edf6682cc894a5a0b6d9f2a4f54914bb" alt="">
-<h2 class="ttl" style="top:93px">O que o Lean garante</h2>
-<p class="sub" style="top:200px">e o que ele não garante</p>
-<p class="a" style="--i:1; position:absolute; left:92px; top:344px; width:292px; font-size:34px; font-weight:700; color:#FFFFFF">Garante</p>
-<p class="a" style="--i:1; position:absolute; left:92px; top:440px; width:1150px; font-size:40px; line-height:1.35; color:var(--ink)">que a prova prova <b>o enunciado escrito em Lean</b>. Compila ou não compila.</p>
-<p class="a" style="--i:2; position:absolute; left:92px; top:755px; width:292px; font-size:34px; font-weight:700; color:#FFFFFF">Não garante</p>
-<p class="a" style="--i:2; position:absolute; left:92px; top:851px; width:1150px; font-size:40px; line-height:1.35; color:var(--ink)">que esse enunciado <b style="color:#C0261E">é o problema original</b>. Isso é leitura humana.</p>
-<aside>Se o enunciado em Lean for mais fraco que o problema, a prova compila e não prova o que importa. E existem atalhos: sorry e axiom deixam compilar sem provar. Riemann é o caso extremo: compila, e ninguém ainda conseguiu explicar o argumento.</aside>
+<img class="bg" src="/_blob/fcfa8577ab695f14ba84f2a3f2672be6" alt="">
+<h2 class="ttl">O que o Lean garante</h2>
+<p class="sub" style="top:186px">e o que ele não garante</p>
+<!-- A 92,400,400,128 · B 760,400,400,128 · C 1428,400,400,128 ; cartões L 92,660,808 · R 980,660,808 -->
+<p class="a" style="--i:0; position:absolute; left:92px; top:400px; width:400px; height:128px; border-radius:64px; background:var(--lime); color:#FFFFFF; font-size:36px; font-weight:800; text-align:center; line-height:128px; box-shadow:0 10px 24px rgba(40,120,60,0.22)">Problema real</p>
+<p class="a" style="--i:1; position:absolute; left:760px; top:400px; width:400px; height:128px; border-radius:64px; background:var(--mid); color:#FFFFFF; font-size:36px; font-weight:800; text-align:center; line-height:128px; box-shadow:0 10px 24px rgba(40,120,60,0.22)">Enunciado em Lean</p>
+<p class="a" style="--i:2; position:absolute; left:1428px; top:400px; width:400px; height:128px; border-radius:64px; background:var(--teal); color:#FFFFFF; font-size:36px; font-weight:800; text-align:center; line-height:128px; box-shadow:0 10px 24px rgba(40,120,60,0.22)">Prova</p>
+<div class="a" style="--i:4; position:absolute; left:92px; top:670px; width:808px; box-sizing:border-box; background:#FDEDEB; border-radius:28px; padding:28px 36px; display:flex; flex-direction:column; gap:8px">
+<p style="font-size:36px; font-weight:800; color:#B3241C">Não garante</p>
+<p style="font-size:30px; line-height:1.35; color:var(--ink)">que o enunciado em Lean é o problema certo. Isso é leitura humana.</p>
+</div>
+<div class="a" style="--i:5; position:absolute; left:980px; top:670px; width:848px; box-sizing:border-box; background:#E6F6E4; border-radius:28px; padding:28px 36px; display:flex; flex-direction:column; gap:8px">
+<p style="font-size:36px; font-weight:800; color:var(--gtext)">Garante</p>
+<p style="font-size:30px; line-height:1.35; color:var(--ink)">que a prova prova aquele enunciado. Compila ou não compila.</p>
+</div>
+<x-connector class="f" x1="492" y1="464" x2="760" y2="464" style="--i:1; color:var(--ink); border-width:4px"></x-connector>
+<x-connector class="f" x1="1160" y1="464" x2="1428" y2="464" style="--i:2; color:var(--ink); border-width:4px"></x-connector>
+<x-connector class="f" x1="626" y1="520" x2="626" y2="670" head="none" style="--i:4; color:#D7261E; border-width:3px; border-style:dashed"></x-connector>
+<x-connector class="f" x1="1294" y1="520" x2="1294" y2="670" head="none" style="--i:5; color:var(--green); border-width:3px; border-style:dashed"></x-connector>
+<p class="lb" style="left:508px; top:404px; width:236px; text-align:center; font-size:28px">traduzir</p>
+<p class="lb" style="left:636px; top:484px; width:120px; font-size:24px; line-height:1.15; color:#D7261E">quem confere?</p>
+<p class="lb" style="left:1176px; top:404px; width:236px; text-align:center; font-size:28px">provar</p>
+<p class="lb" style="left:1304px; top:484px; width:120px; font-size:24px; line-height:1.15; color:var(--green)">o Lean confere</p>
+<aside>O Lean só responde uma pergunta: esta prova prova este enunciado? Ele confere a segunda seta, do enunciado para a prova, passo a passo. A primeira seta, traduzir o problema real para Lean, ninguém confere automaticamente. Se o enunciado em Lean for mais fácil que o problema, a prova compila e não prova o que importa. Riemann é o caso extremo: compila, e ninguém ainda conseguiu explicar o argumento.</aside>
 </section>
